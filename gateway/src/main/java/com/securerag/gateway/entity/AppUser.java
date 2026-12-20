@@ -106,3 +106,4 @@ public class AppUser {
         return groups;
     }
 }
+

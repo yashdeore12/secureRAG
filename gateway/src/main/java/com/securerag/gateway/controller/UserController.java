@@ -14,15 +14,7 @@ public class UserController {
 
     @GetMapping("/api/v1/users/me")
     public UserMeResponse me(@AuthenticationPrincipal AuthenticatedUser user) {
-        // The AuthenticatedUser principal was populated by DatabaseJwtAuthenticationConverter,
-        // so user.groups() reflects the latest group memberships from PostgreSQL.
-        return new UserMeResponse(
-                user.id(),
-                user.username(),
-                user.role(),
-                user.clearance(),
-                user.groups()
-        );
+        return UserMeResponse.from(user);
     }
 }
 

@@ -42,3 +42,4 @@ public class AppGroup {
         return name;
     }
 }
+

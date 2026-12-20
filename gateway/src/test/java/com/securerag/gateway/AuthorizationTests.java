@@ -159,11 +159,13 @@ class AuthorizationTests {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + payloadTamperedToken))
                 .andExpect(status().isUnauthorized());
 
-        // Case 2: Attacker flips a character in the signature itself.
-        char lastChar = parts[2].charAt(parts[2].length() - 1);
-        char flippedChar = (lastChar == 'A') ? 'B' : 'A';
+        // Case 2: Attacker flips the first character of the signature.
+        // Note: flipping the LAST char of a 43-char Base64URL HS256 signature can be flaky because
+        // 32 bytes = 256 bits while 43 Base64URL chars carry 258 bits — the bottom 2 bits are ignored padding.
+        char firstChar = parts[2].charAt(0);
+        char flippedChar = (firstChar == 'A') ? 'B' : 'A';
         String sigTamperedToken = parts[0] + "." + parts[1] + "."
-                + parts[2].substring(0, parts[2].length() - 1) + flippedChar;
+                + flippedChar + parts[2].substring(1);
 
         mockMvc.perform(get("/api/v1/users/me")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + sigTamperedToken))

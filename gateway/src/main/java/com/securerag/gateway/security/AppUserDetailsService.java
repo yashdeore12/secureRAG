@@ -1,25 +1,25 @@
-package com.securerag.gateway.service;
+package com.securerag.gateway.security;
 
 import com.securerag.gateway.repo.UserRepository;
-import com.securerag.gateway.security.AppUserDetails;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
 /**
- * Loads user credentials from PostgreSQL via {@link UserRepository} (JdbcTemplate)
+ * Loads {@code AppUser} entities from PostgreSQL via Spring Data JPA's {@link UserRepository}
  * for Spring Security's {@code DaoAuthenticationProvider} during login.
  *
+ * Lives in {@code security} next to {@link AppUserDetails} because it is Spring Security plumbing.
  * Throwing {@link UsernameNotFoundException} is caught inside Spring Security and converted
  * into a generic BadCredentialsException so login failures do not reveal whether a user exists.
  */
 @Service
-public class JdbcUserDetailsService implements UserDetailsService {
+public class AppUserDetailsService implements UserDetailsService {
 
     private final UserRepository userRepository;
 
-    public JdbcUserDetailsService(UserRepository userRepository) {
+    public AppUserDetailsService(UserRepository userRepository) {
         this.userRepository = userRepository;
     }
 
@@ -30,4 +30,3 @@ public class JdbcUserDetailsService implements UserDetailsService {
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
     }
 }
-

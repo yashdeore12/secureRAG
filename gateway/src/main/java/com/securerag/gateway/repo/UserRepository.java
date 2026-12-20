@@ -1,6 +1,6 @@
 package com.securerag.gateway.repo;
 
-import com.securerag.gateway.security.AppUser;
+import com.securerag.gateway.entity.AppUser;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;

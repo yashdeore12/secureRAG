@@ -1,5 +1,6 @@
 package com.securerag.gateway.security;
 
+import com.securerag.gateway.entity.AppUser;
 import com.securerag.gateway.repo.UserRepository;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
@@ -46,15 +47,15 @@ public class DatabaseJwtAuthenticationConverter implements Converter<Jwt, Abstra
         }
 
         AppUser user = userRepository.findById(userId)
-                .filter(AppUser::enabled)
+                .filter(AppUser::isEnabled)
                 .orElseThrow(() -> new InvalidBearerTokenException("User is disabled or not found"));
 
-        List<String> groups = userRepository.findGroupNamesByUserId(user.id());
+        List<String> groups = userRepository.findGroupNamesByUserId(user.getId());
         AuthenticatedUser principal = new AuthenticatedUser(
-                user.id(),
-                user.username(),
-                user.role(),
-                user.clearance(),
+                user.getId(),
+                user.getUsername(),
+                user.getRole(),
+                user.getClearance(),
                 groups
         );
 
@@ -62,7 +63,7 @@ public class DatabaseJwtAuthenticationConverter implements Converter<Jwt, Abstra
         return new UsernamePasswordAuthenticationToken(
                 principal,
                 jwt,
-                List.of(new SimpleGrantedAuthority("ROLE_" + user.role()))
+                List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole()))
         );
     }
 }

@@ -1,5 +1,6 @@
 package com.securerag.gateway.security;
 
+import com.securerag.gateway.entity.AppUser;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -9,7 +10,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Adapts our {@link AppUser} database record to Spring Security's {@link UserDetails} contract
+ * Adapts our {@link AppUser} JPA entity to Spring Security's {@link UserDetails} contract
  * during username/password authentication (POST /api/v1/auth/login).
  *
  * Why prefix the role with "ROLE_"?
@@ -24,31 +25,31 @@ public class AppUserDetails implements UserDetails {
     }
 
     public UUID id() {
-        return user.id();
+        return user.getId();
     }
 
     public String role() {
-        return user.role();
+        return user.getRole();
     }
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of(new SimpleGrantedAuthority("ROLE_" + user.role()));
+        return List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole()));
     }
 
     @Override
     public String getPassword() {
-        return user.passwordHash();
+        return user.getPasswordHash();
     }
 
     @Override
     public String getUsername() {
-        return user.username();
+        return user.getUsername();
     }
 
     @Override
     public boolean isEnabled() {
-        return user.enabled();
+        return user.isEnabled();
     }
 }
 

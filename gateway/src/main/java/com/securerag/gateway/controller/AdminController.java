@@ -25,11 +25,11 @@ public class AdminController {
         // Map to AdminUserSummary DTO so password_hash is never serialized into the response.
         return userRepository.findAll().stream()
                 .map(user -> new AdminUserSummary(
-                        user.id(),
-                        user.username(),
-                        user.role(),
-                        user.clearance(),
-                        user.enabled()
+                        user.getId(),
+                        user.getUsername(),
+                        user.getRole(),
+                        user.getClearance(),
+                        user.isEnabled()
                 ))
                 .toList();
     }

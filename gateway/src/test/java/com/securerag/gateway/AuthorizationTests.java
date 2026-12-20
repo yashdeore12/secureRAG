@@ -128,7 +128,8 @@ class AuthorizationTests {
                 .andReturn();
 
         assertThat(wrongPasswordResult.getResponse().getContentAsString())
-                .isEqualTo(unknownUserResult.getResponse().getContentAsString());
+                .isEqualTo(unknownUserResult.getResponse().getContentAsString())
+                .contains("Invalid username or password");
 
         // Blank fields must be rejected by @NotBlank Bean Validation with 400 Bad Request.
         mockMvc.perform(post("/api/v1/auth/login")

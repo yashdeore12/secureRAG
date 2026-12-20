@@ -2,9 +2,8 @@ package com.securerag.gateway.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
-/**
- * Strongly typed binding for app.jwt.* properties.
- *
+/*
+ 
  * Why a record? Records are immutable by default, which is ideal for security configuration
  * that should never be mutated after startup.
  */

@@ -9,13 +9,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Adapts our {@link AppUser} JPA entity to Spring Security's {@link UserDetails} contract
- * during username/password authentication (POST /api/v1/auth/login).
- *
- * Why prefix the role with "ROLE_"?
- * Spring Security's {@code hasRole("ADMIN")} automatically checks for the authority "ROLE_ADMIN".
- */
+
 public class AppUserDetails implements UserDetails {
 
     private final AppUser user;

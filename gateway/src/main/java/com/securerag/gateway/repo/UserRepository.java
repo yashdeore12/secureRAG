@@ -22,7 +22,7 @@ public interface UserRepository extends JpaRepository<AppUser, UUID> {
     List<AppUser> findAllByOrderByUsernameAsc();
 
     /**
-     * Returns the user's current group names directly via a single JPQL JOIN query.
+     * Returns the user's current gr   cvbnkm,./1sfnv  cxoup names directly via a single JPQL JOIN query.
      *
      * Why NOT call {@code user.getGroups()} in DatabaseJwtAuthenticationConverter?
      * The converter runs outside a transaction and {@code spring.jpa.open-in-view=false} is set,

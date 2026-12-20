@@ -80,3 +80,4 @@ class GlobalExceptionHandlerTests {
     record SampleRequest(@NotBlank String name) {
     }
 }
+

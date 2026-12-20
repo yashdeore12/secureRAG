@@ -36,16 +36,44 @@ public class AuthService {
 
     public LoginResponse login(LoginRequest request) {
         try {
+
+            //this line creates object containing username and password . it gives it to spring security
+            //it tries to authenticate the user by using authentication provider such as dao authentication 
+            
             Authentication authentication = authenticationManager.authenticate(
                     UsernamePasswordAuthenticationToken.unauthenticated(request.username(), request.password())
             );
+
+            //if authentication is successful then we extract user details 
             AppUserDetails principal = (AppUserDetails) authentication.getPrincipal();
+
+            
             String token = jwtTokenService.issueToken(principal.id(), principal.role());
             return new LoginResponse(token, "Bearer", jwtProperties.expirationSeconds());
         } catch (AuthenticationException ex) {
-            // Convert all auth failures (missing user, bad password, disabled user)
-            // into one generic exception so attackers cannot enumerate valid usernames.
+        
             throw new InvalidCredentialsException();
         }
     }
 }
+
+
+
+
+/*
+auth manager is interface . it takes user's credentials and try to authenticate them 
+due to this we dont have to manually compare credentials from database 
+
+authentication provider does the actual authentication. most common is dao authentication 
+dao uses two things - userdetails service and password encoder 
+userdetailsservice finds user by username in database 
+ */
+
+/*
+jwt theory-
+it consist of 3 parts header , payload and signature 
+we are using hs256
+which means same secret key is used for sign and verify tokens 
+
+
+*/

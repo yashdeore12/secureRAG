@@ -8,9 +8,10 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * Thin HTTP adapter for admin-only user endpoints, protected by
- * {@code .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")} in {@code SecurityConfig}.
- */
+ * for admin use only 
+ * it will return list of users which admin can see ,as per dto allows it to see 
+ 
+ **/
 @RestController
 public class AdminController {
 

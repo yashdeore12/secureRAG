@@ -8,11 +8,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Thin HTTP adapter for POST /api/v1/auth/login.
- * Authentication, token issuance, and error decisions live in {@link AuthService}
- * and {@code GlobalExceptionHandler}.
- */
+
 @RestController
 public class AuthController {
 
@@ -22,9 +18,13 @@ public class AuthController {
         this.authService = authService;
     }
 
+
+     //@Valid triggers validation , in dto we set fields in loginrequest as @notblank 
+     //this valid will trigger and check it 
     @PostMapping("/api/v1/auth/login")
     public LoginResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);
     }
+    
 }
 

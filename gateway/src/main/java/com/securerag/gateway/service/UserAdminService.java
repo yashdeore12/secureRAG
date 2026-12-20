@@ -7,11 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-/**
- * Admin use cases for inspecting users.
- *
- * Future note: add pagination when list endpoints grow beyond the six seeded personas.
- */
+
 @Service
 public class UserAdminService {
 
@@ -22,9 +18,13 @@ public class UserAdminService {
     }
 
     /**
-     * Scopes a read-only database transaction to this service method.
-     * Required as good practice because {@code spring.jpa.open-in-view=false} keeps
-     * connections out of controllers; {@code readOnly = true} also skips Hibernate dirty-checking.
+     * this method retrives users from the database and converts each into a AdminUserSummery dto
+     * individual code breakdown ;
+     * findAllByOrderByUsernameAsc() : user in ascending order of there name 
+     * stream: allows us to process each user individually 
+     * .map: converts each entaty into dto , then convert it into list 
+     * 
+    
      */
     @Transactional(readOnly = true)
     public List<AdminUserSummary> listUsers() {
@@ -33,3 +33,4 @@ public class UserAdminService {
                 .toList();
     }
 }
+

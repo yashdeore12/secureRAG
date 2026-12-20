@@ -19,6 +19,10 @@ import java.util.UUID;
  * - Test/demo accounts must NEVER be created automatically in production.
  * - Passwords come from environment variables via {@link DevSeedProperties} and are
  *   BCrypt-hashed before insertion; raw or hashed passwords are never logged.
+ *
+ * Why keep JdbcTemplate here after migrating UserRepository to JPA?
+ * - This seeder is dev-only and relies on PostgreSQL's {@code ON CONFLICT} upsert,
+ *   which standard JPA cannot express directly.
  */
 @Component
 @Profile("dev")

@@ -22,8 +22,8 @@ public class AdminController {
 
     @GetMapping("/api/v1/admin/users")
     public List<AdminUserSummary> listUsers() {
-        // Map to AdminUserSummary DTO so password_hash is never serialized into the response.
-        return userRepository.findAll().stream()
+        // Map to AdminUserSummary DTO so passwordHash is never serialized into the response.
+        return userRepository.findAllByOrderByUsernameAsc().stream()
                 .map(user -> new AdminUserSummary(
                         user.getId(),
                         user.getUsername(),

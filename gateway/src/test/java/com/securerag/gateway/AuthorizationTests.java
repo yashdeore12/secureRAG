@@ -35,15 +35,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Authorization & authentication integration tests written FIRST (TDD red phase).
+ * End-to-end authentication, authorization, and HTTP error handling integration tests.
  *
  * Why 'dev' + 'test' profiles?
  * - 'dev' activates DevUserSeeder so the six synthetic personas (alice, bob, carol, dave, erin, mallory) exist.
  * - 'test' supplies synthetic app.jwt.secret and app.dev-seed.default-password values (never real secrets).
- *
- * Why no direct imports of app security/DTO classes?
- * - Keeping these tests strictly HTTP-level via MockMvc lets them compile and fail BEFORE the production
- *   code is written, proving the tests truly verify the endpoints and security filter chain end-to-end.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -111,6 +107,26 @@ class AuthorizationTests {
     }
 
     @Test
+    void adminUnknownEndpointReturns404() throws Exception {
+        String daveToken = loginAndGetAccessToken("dave", seedPassword);
+
+        mockMvc.perform(get("/api/v1/admin/nothing")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + daveToken))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("Not Found"));
+    }
+
+    @Test
+    void adminWrongHttpMethodReturns405() throws Exception {
+        String daveToken = loginAndGetAccessToken("dave", seedPassword);
+
+        mockMvc.perform(post("/api/v1/admin/users")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + daveToken))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(jsonPath("$.error").value("Method Not Allowed"));
+    }
+
+    @Test
     void wrongPasswordReturns401WithSameGenericErrorAsUnknownUser() throws Exception {
         // Wrong password for an existing account must return 401.
         MvcResult wrongPasswordResult = mockMvc.perform(post("/api/v1/auth/login")
@@ -136,17 +152,31 @@ class AuthorizationTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(loginJson("   ", "")))
                 .andExpect(status().isBadRequest());
+
+        // Oversized password (> 72 chars) must be rejected by @Size with 400 Bad Request.
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginJson("alice", "a".repeat(73))))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
     void tamperedTokenReturns401() throws Exception {
+        UUID aliceId = jdbcTemplate.queryForObject(
+                "SELECT id FROM app_user WHERE username = ?", UUID.class, "alice");
+        UUID daveId = jdbcTemplate.queryForObject(
+                "SELECT id FROM app_user WHERE username = ?", UUID.class, "dave");
+        assertThat(aliceId).isNotNull();
+        assertThat(daveId).isNotNull();
+
         String aliceToken = loginAndGetAccessToken("alice", seedPassword);
         String[] parts = aliceToken.split("\\.");
         assertThat(parts).hasSize(3);
 
-        // Case 1: Attacker modifies the payload to escalate role from USER -> ADMIN while keeping original signature.
+        // Case 1: Attacker modifies the payload subject from alice -> dave while keeping original signature.
         String originalPayloadJson = new String(Base64.getUrlDecoder().decode(parts[1]), StandardCharsets.UTF_8);
-        String escalatedPayloadJson = originalPayloadJson.replace("\"USER\"", "\"ADMIN\"");
+        String escalatedPayloadJson = originalPayloadJson.replace(aliceId.toString(), daveId.toString());
+        assertThat(escalatedPayloadJson).isNotEqualTo(originalPayloadJson);
         String escalatedPayloadB64 = Base64.getUrlEncoder().withoutPadding()
                 .encodeToString(escalatedPayloadJson.getBytes(StandardCharsets.UTF_8));
         String payloadTamperedToken = parts[0] + "." + escalatedPayloadB64 + "." + parts[2];
@@ -189,7 +219,6 @@ class AuthorizationTests {
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .subject(aliceId.toString())
-                .claim("role", "USER")
                 .issuedAt(now.minusSeconds(600))
                 .expiresAt(now.minusSeconds(300))
                 .build();
@@ -201,7 +230,7 @@ class AuthorizationTests {
     }
 
     @Test
-    void jwtContainsOnlyUserIdAndRole() throws Exception {
+    void jwtContainsOnlyUserId() throws Exception {
         UUID aliceId = jdbcTemplate.queryForObject(
                 "SELECT id FROM app_user WHERE username = ?", UUID.class, "alice");
         String aliceToken = loginAndGetAccessToken("alice", seedPassword);
@@ -211,12 +240,12 @@ class AuthorizationTests {
         String payloadJson = new String(Base64.getUrlDecoder().decode(parts[1]), StandardCharsets.UTF_8);
         Map<String, Object> claims = JsonPath.read(payloadJson, "$");
 
-        // Identity claims: only user ID (sub) and role. Standard JWT timestamps (iat, exp) are required for expiry.
+        // Identity claim: only user ID (sub), plus standard JWT timestamps (iat, exp).
         assertThat(claims.get("sub")).isEqualTo(aliceId.toString());
-        assertThat(claims.get("role")).isEqualTo("USER");
+        assertThat(claims.keySet()).containsExactlyInAnyOrder("sub", "iat", "exp");
 
-        // Groups and other mutable/sensitive attributes must NOT be embedded in the token.
-        assertThat(claims).doesNotContainKeys("groups", "username", "clearance", "password", "passwordHash");
+        // Role, groups, and other mutable/sensitive attributes stay in PostgreSQL, not in the token.
+        assertThat(claims).doesNotContainKeys("role", "groups", "username", "clearance", "password", "passwordHash");
     }
 
     @Test

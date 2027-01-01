@@ -1,10 +1,10 @@
-package com.securerag.gateway.controller;
+package com.securerag.gateway.exception;
 
-import com.securerag.gateway.exception.InvalidCredentialsException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -12,9 +12,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
-import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -52,6 +53,29 @@ class GlobalExceptionHandlerTests {
     }
 
     @Test
+    void malformedJsonReturns400() throws Exception {
+        mockMvc.perform(post("/test/validate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{not-valid-json"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Invalid request"));
+    }
+
+    @Test
+    void unknownResourceReturns404() throws Exception {
+        mockMvc.perform(get("/test/missing-resource"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("Not Found"));
+    }
+
+    @Test
+    void wrongHttpMethodReturns405() throws Exception {
+        mockMvc.perform(post("/test/invalid-credentials"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(jsonPath("$.error").value("Method Not Allowed"));
+    }
+
+    @Test
     void unexpectedExceptionReturnsGeneric500WithoutLeakingDetails() throws Exception {
         mockMvc.perform(get("/test/boom"))
                 .andExpect(status().isInternalServerError())
@@ -69,6 +93,11 @@ class GlobalExceptionHandlerTests {
 
         @PostMapping("/test/validate")
         void validate(@Valid @RequestBody SampleRequest request) {
+        }
+
+        @GetMapping("/test/missing-resource")
+        void missingResource() throws NoResourceFoundException {
+            throw new NoResourceFoundException(HttpMethod.GET, "/test/missing-resource", "/test/missing-resource");
         }
 
         @GetMapping("/test/boom")

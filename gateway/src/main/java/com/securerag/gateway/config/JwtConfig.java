@@ -15,10 +15,10 @@ import java.nio.charset.StandardCharsets;
 /**
  * Configures symmetric HS256 JWT signing (JwtEncoder) and verification (JwtDecoder).
  *
- * Why share one validated SecretKey?
- * - The gateway both issues tokens at login and validates them as an OAuth2 Resource Server.
- * - Failing fast on startup when JWT_SECRET is missing or shorter than 32 bytes prevents
- *   accidentally running with a weak or empty signing key.
+ * The signing key is built via a private helper rather than exposed as a Spring bean
+ * so no other component can autowire the raw {@link SecretKey}.
+ * Failing fast on startup when JWT_SECRET is missing or shorter than 32 bytes prevents
+ * accidentally running with a weak or empty signing key.
  */
 @Configuration
 public class JwtConfig {
@@ -26,7 +26,22 @@ public class JwtConfig {
     private static final int MIN_HS256_SECRET_BYTES = 32;
 
     @Bean
-    SecretKey jwtSecretKey(JwtProperties jwtProperties) {
+    JwtEncoder jwtEncoder(JwtProperties jwtProperties) {
+        // NimbusJwtEncoder signs tokens using our HS256 secret key.
+        return NimbusJwtEncoder.withSecretKey(buildSecretKey(jwtProperties))
+                .algorithm(MacAlgorithm.HS256)
+                .build();
+    }
+
+    @Bean
+    JwtDecoder jwtDecoder(JwtProperties jwtProperties) {
+        // Explicitly pin MacAlgorithm.HS256 so tokens claiming 'none' or another algorithm are rejected.
+        return NimbusJwtDecoder.withSecretKey(buildSecretKey(jwtProperties))
+                .macAlgorithm(MacAlgorithm.HS256)
+                .build();
+    }
+
+    private SecretKey buildSecretKey(JwtProperties jwtProperties) {
         String secret = jwtProperties.secret();
         if (secret == null || secret.isBlank()) {
             throw new IllegalStateException(
@@ -39,22 +54,6 @@ public class JwtConfig {
                     "JWT_SECRET must be at least 32 bytes for HS256, but got " + secretBytes.length + " bytes.");
         }
         return new SecretKeySpec(secretBytes, "HmacSHA256");
-    }
-
-    @Bean
-    JwtEncoder jwtEncoder(SecretKey jwtSecretKey) {
-        // NimbusJwtEncoder signs tokens using our HS256 secret key.
-        return NimbusJwtEncoder.withSecretKey(jwtSecretKey)
-                .algorithm(MacAlgorithm.HS256)
-                .build();
-    }
-
-    @Bean
-    JwtDecoder jwtDecoder(SecretKey jwtSecretKey) {
-        // Explicitly pin MacAlgorithm.HS256 so tokens claiming 'none' or another algorithm are rejected.
-        return NimbusJwtDecoder.withSecretKey(jwtSecretKey)
-                .macAlgorithm(MacAlgorithm.HS256)
-                .build();
     }
 }
 

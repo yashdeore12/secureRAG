@@ -15,20 +15,19 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
- * 
+ * Spring Security configuration for the SecureRAG gateway.
  *
- * 
  * - Stateless JWT authentication: no HTTP sessions are created or stored on the server.
  * - Fail-closed default deny: any endpoint not explicitly listed below is rejected.
  * - OAuth2 Resource Server validates Bearer JWT signatures and expiration automatically
- *   before loads fresh groups from PostgreSQL.
+ *   before {@link DatabaseJwtAuthenticationConverter} loads the user's current role and
+ *   groups from PostgreSQL.
  */
 @Configuration
 public class SecurityConfig {
 
     @Bean
     PasswordEncoder passwordEncoder() {
-        
         return new BCryptPasswordEncoder();
     }
 
@@ -37,7 +36,6 @@ public class SecurityConfig {
             UserDetailsService userDetailsService,
             PasswordEncoder passwordEncoder
     ) {
-        
         DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
         provider.setPasswordEncoder(passwordEncoder);
         return new ProviderManager(provider);
@@ -48,27 +46,24 @@ public class SecurityConfig {
             HttpSecurity http,
             DatabaseJwtAuthenticationConverter jwtAuthenticationConverter
     ) throws Exception {
-        
+        // CSRF protection is unnecessary for stateless Bearer-token APIs (no session cookies).
         http.csrf(csrf -> csrf.disable());
 
-       
+        // Never create or look up HTTP sessions; every request authenticates via its Bearer JWT.
         http.sessionManagement(session -> session.sessionCreationPolicy(
                 SessionCreationPolicy.STATELESS
         ));
 
+        // Explicit route authorization rules ending with fail-closed denyAll().
         http.authorizeHttpRequests(auth -> auth
-                
                 .requestMatchers("/api/v1/ping", "/actuator/health").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
-                
                 .requestMatchers(HttpMethod.GET, "/api/v1/users/me").authenticated()
-                
                 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
-        
                 .anyRequest().denyAll()
         );
 
-        
+        // Validate HS256 JWTs and resolve the live database principal on each request.
         http.oauth2ResourceServer(oauth2 -> oauth2
                 .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))
         );

@@ -2,6 +2,7 @@ package com.securerag.gateway.controller;
 
 import com.securerag.gateway.dto.AdminUserSummary;
 import com.securerag.gateway.service.UserAdminService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -13,13 +14,10 @@ import java.util.List;
  
  **/
 @RestController
+@RequiredArgsConstructor
 public class AdminController {
 
     private final UserAdminService userAdminService;
-
-    public AdminController(UserAdminService userAdminService) {
-        this.userAdminService = userAdminService;
-    }
 
     @GetMapping("/api/v1/admin/users")
     public List<AdminUserSummary> listUsers() {

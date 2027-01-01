@@ -8,8 +8,10 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
-import java.time.Instant;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -26,6 +28,8 @@ import java.util.UUID;
  */
 @Entity
 @Table(name = "app_user")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class AppUser {
 
     @Id
@@ -46,10 +50,6 @@ public class AppUser {
     @Column(nullable = false)
     private boolean enabled;
 
-    // Populated by PostgreSQL's DEFAULT now(); Hibernate validates the column without overwriting it.
-    @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
-    private Instant createdAt;
-
     // Mapped LAZY so Hibernate validates the user_group join table and allows JPQL joins.
     // Never call getGroups() outside a transaction (open-in-view=false would throw LazyInitializationException);
     // query group names directly via UserRepository.findGroupNamesByUserId instead.
@@ -60,50 +60,5 @@ public class AppUser {
             inverseJoinColumns = @JoinColumn(name = "group_id")
     )
     private Set<AppGroup> groups = new HashSet<>();
-
-    protected AppUser() {
-        // Required by JPA/Hibernate.
-    }
-
-    public AppUser(UUID id, String username, String passwordHash, String role, short clearance, boolean enabled) {
-        this.id = id;
-        this.username = username;
-        this.passwordHash = passwordHash;
-        this.role = role;
-        this.clearance = clearance;
-        this.enabled = enabled;
-    }
-
-    public UUID getId() {
-        return id;
-    }
-
-    public String getUsername() {
-        return username;
-    }
-
-    public String getPasswordHash() {
-        return passwordHash;
-    }
-
-    public String getRole() {
-        return role;
-    }
-
-    public short getClearance() {
-        return clearance;
-    }
-
-    public boolean isEnabled() {
-        return enabled;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
-
-    public Set<AppGroup> getGroups() {
-        return groups;
-    }
 }
 

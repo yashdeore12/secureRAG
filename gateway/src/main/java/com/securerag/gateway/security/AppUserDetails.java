@@ -1,6 +1,7 @@
 package com.securerag.gateway.security;
 
 import com.securerag.gateway.entity.AppUser;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -10,20 +11,13 @@ import java.util.List;
 import java.util.UUID;
 
 
+@RequiredArgsConstructor
 public class AppUserDetails implements UserDetails {
 
     private final AppUser user;
 
-    public AppUserDetails(AppUser user) {
-        this.user = user;
-    }
-
     public UUID id() {
         return user.getId();
-    }
-
-    public String role() {
-        return user.getRole();
     }
 
     @Override

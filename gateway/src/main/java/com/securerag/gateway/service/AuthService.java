@@ -1,10 +1,10 @@
 package com.securerag.gateway.service;
 
-import com.securerag.gateway.config.JwtProperties;
 import com.securerag.gateway.dto.LoginRequest;
 import com.securerag.gateway.dto.LoginResponse;
 import com.securerag.gateway.exception.InvalidCredentialsException;
 import com.securerag.gateway.security.AppUserDetails;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -18,21 +18,11 @@ import org.springframework.stereotype.Service;
  * and tests reuse login logic directly without spinning up MVC or mocking HTTP responses.
  */
 @Service
+@RequiredArgsConstructor
 public class AuthService {
 
     private final AuthenticationManager authenticationManager;
     private final JwtTokenService jwtTokenService;
-    private final JwtProperties jwtProperties;
-
-    public AuthService(
-            AuthenticationManager authenticationManager,
-            JwtTokenService jwtTokenService,
-            JwtProperties jwtProperties
-    ) {
-        this.authenticationManager = authenticationManager;
-        this.jwtTokenService = jwtTokenService;
-        this.jwtProperties = jwtProperties;
-    }
 
     public LoginResponse login(LoginRequest request) {
         try {
@@ -48,8 +38,8 @@ public class AuthService {
             AppUserDetails principal = (AppUserDetails) authentication.getPrincipal();
 
             
-            String token = jwtTokenService.issueToken(principal.id(), principal.role());
-            return new LoginResponse(token, "Bearer", jwtProperties.expirationSeconds());
+            JwtTokenService.IssuedToken issued = jwtTokenService.issueToken(principal.id());
+            return new LoginResponse(issued.token(), "Bearer", issued.expiresIn());
         } catch (AuthenticationException ex) {
         
             throw new InvalidCredentialsException();

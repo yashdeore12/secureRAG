@@ -1,6 +1,6 @@
-package com.securerag.gateway.security;
+package com.securerag.gateway.dev;
 
-import com.securerag.gateway.config.DevSeedProperties;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
@@ -17,10 +17,11 @@ import java.util.UUID;
  *
  * Why {@code @Profile("dev")}?
  * - Test/demo accounts must NEVER be created automatically in production.
- * - Passwords come from environment variables via {@link DevSeedProperties} and are
- *   BCrypt-hashed before insertion; raw or hashed passwords are never logged.
+ * - The shared dev seed password comes from {@code app.dev-seed.default-password}
+ *   ({@code DEV_SEED_DEFAULT_PASSWORD}) and is BCrypt-hashed before insertion;
+ *   raw or hashed passwords are never logged.
  *
- * Why keep JdbcTemplate here after migrating UserRepository to JPA?
+ * Why keep JdbcTemplate here (see ADR 008)?
  * - This seeder is dev-only and relies on PostgreSQL's {@code ON CONFLICT} upsert,
  *   which standard JPA cannot express directly.
  */
@@ -41,20 +42,25 @@ public class DevUserSeeder implements ApplicationRunner {
 
     private final JdbcTemplate jdbcTemplate;
     private final PasswordEncoder passwordEncoder;
-    private final DevSeedProperties devSeedProperties;
+    private final String defaultPassword;
 
     public DevUserSeeder(
             JdbcTemplate jdbcTemplate,
             PasswordEncoder passwordEncoder,
-            DevSeedProperties devSeedProperties
+            @Value("${app.dev-seed.default-password:}") String defaultPassword
     ) {
         this.jdbcTemplate = jdbcTemplate;
         this.passwordEncoder = passwordEncoder;
-        this.devSeedProperties = devSeedProperties;
+        this.defaultPassword = defaultPassword;
     }
 
     @Override
     public void run(ApplicationArguments args) {
+        if (defaultPassword == null || defaultPassword.isBlank()) {
+            throw new IllegalStateException(
+                    "Missing dev seed password. Set DEV_SEED_DEFAULT_PASSWORD.");
+        }
+
         // 1. Ensure groups exist idempotently (safe to restart the app repeatedly).
         for (String groupName : SEED_GROUPS) {
             jdbcTemplate.update(
@@ -66,8 +72,7 @@ public class DevUserSeeder implements ApplicationRunner {
 
         // 2. Upsert the six personas using BCrypt-hashed passwords from configuration.
         for (SeedUser seedUser : SEED_USERS) {
-            String rawPassword = devSeedProperties.resolvePassword(seedUser.username());
-            String passwordHash = passwordEncoder.encode(rawPassword);
+            String passwordHash = passwordEncoder.encode(defaultPassword);
 
             jdbcTemplate.update(
                     """
@@ -86,27 +91,19 @@ public class DevUserSeeder implements ApplicationRunner {
                     seedUser.clearance()
             );
 
-            UUID userId = jdbcTemplate.queryForObject(
-                    "SELECT id FROM app_user WHERE username = ?",
-                    UUID.class,
-                    seedUser.username()
-            );
-
-            // 3. Link each persona to its assigned groups idempotently.
+            // 3. Link each persona to its assigned groups in a single SQL statement.
             for (String groupName : seedUser.groups()) {
-                UUID groupId = jdbcTemplate.queryForObject(
-                        "SELECT id FROM app_group WHERE name = ?",
-                        UUID.class,
-                        groupName
-                );
                 jdbcTemplate.update(
                         """
                         INSERT INTO user_group (user_id, group_id)
-                        VALUES (?, ?)
+                        SELECT u.id, g.id
+                        FROM app_user u
+                        CROSS JOIN app_group g
+                        WHERE u.username = ? AND g.name = ?
                         ON CONFLICT (user_id, group_id) DO NOTHING
                         """,
-                        userId,
-                        groupId
+                        seedUser.username(),
+                        groupName
                 );
             }
         }

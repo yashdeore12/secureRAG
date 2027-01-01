@@ -4,6 +4,9 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 import java.util.UUID;
 
@@ -16,6 +19,8 @@ import java.util.UUID;
  */
 @Entity
 @Table(name = "app_group")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class AppGroup {
 
     @Id
@@ -24,22 +29,5 @@ public class AppGroup {
     // Mapped as plain String (no @Lob) so PostgreSQL 'text' validates cleanly with ddl-auto=validate.
     @Column(nullable = false, unique = true)
     private String name;
-
-    protected AppGroup() {
-        // Required by JPA/Hibernate.
-    }
-
-    public AppGroup(UUID id, String name) {
-        this.id = id;
-        this.name = name;
-    }
-
-    public UUID getId() {
-        return id;
-    }
-
-    public String getName() {
-        return name;
-    }
 }
 
